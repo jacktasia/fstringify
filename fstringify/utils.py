@@ -6,11 +6,11 @@ import token
 import tokenize
 
 
-MOD_KEY_PATTERN = re.compile("(%\([^)]+\)s)")
-MOD_KEY_NAME_PATTERN = re.compile("%\(([^)]+)\)s")
+MOD_KEY_PATTERN = re.compile(r"(%\([^)]+\)[sr])")
+MOD_KEY_NAME_PATTERN = re.compile(r"%\(([^)]+)\)[sr]")
 INDENT_PATTERN = re.compile("^(\ +)")
 # VAR_KEY_PATTERN = re.compile("(%[a-z])")
-VAR_KEY_PATTERN = re.compile("(%[sd])")
+VAR_KEY_PATTERN = re.compile("(%[sdr])")
 
 from fstringify.transform import fstringify_node
 

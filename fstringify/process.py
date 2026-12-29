@@ -59,7 +59,6 @@ def usable_chunk(fn):
 def get_chunk(code):
     g = tokenize.tokenize(io.BytesIO(code.encode("utf-8")).readline)
     chunk = []
-    END_CHECK = 58  # token.N_TOKENS in 3.7
     for item in g:
         toknum, tokval, start, end, content = item
 
@@ -70,7 +69,7 @@ def get_chunk(code):
                 yield chunk
                 chunk = []
         else:
-            if not chunk and toknum == END_CHECK:  # token.N_TOKENS in 3.7
+            if toknum == tokenize.ENCODING:
                 continue
 
             chunk.append(item)
@@ -81,6 +80,9 @@ def get_str_bin_op_lines(code):
         start = chunk[0][2][0]  # first line -> 2 idx is start -> is line
         end = chunk[-1][3][0]  # last line -> 3 idx is end -> is line
 
+        # Regenerating the AST would discard comments in this statement.
+        if any(item.type == tokenize.COMMENT for item in chunk):
+            continue
         last_toknum = None
         last_tokval = None
         found = False
@@ -174,9 +176,11 @@ def fstringify_code_by_line(code, stats=False, debug=False):
             continue
 
         scoped = scopes_by_idx[line_idx]
-        code_line, meta = fstringify_code(
-            "\n".join(scoped["strip_scope"]), include_meta=True, debug=debug
-        )
+        source = "\n".join(scoped["strip_scope"])
+        if skip_line(source):
+            result_lines += scoped["raw_scope"]
+            continue
+        code_line, meta = fstringify_code(source, include_meta=True, debug=debug)
 
         if not meta["changed"]:
             if debug:

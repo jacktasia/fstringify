@@ -57,6 +57,30 @@ class FstringifyTest(unittest.TestCase):
         #         print("~~~~~~~~~~~~~!!!!!!!!!!!!!!", usable_chunk(result))
         # print("---------------------------")
 
+    def test_repr_first_line(self):
+        for ending in ("", "\n"):
+            code = """a = "I'm raw %r" % 'string'""" + ending
+            expected = "a = f\"I'm raw {'string'!r}\"" + ending
+            self.assertCodeEqual(fstringify_code_by_line(code), expected)
+
+    def test_repr_mixed_formats(self):
+        for code in (
+            '"%s: %r" % (name, value)',
+            '"%(name)s: %(value)r" % data',
+        ):
+            data = dict(name="example", value="a string")
+            result = fstringify_code_by_line(code)
+            self.assertEqual(result.count("!r}"), 1)
+            self.assertEqual(eval(result, dict(data, data=data)), "example: 'a string'")
+
+    def test_repr_skip_unsafe_rewrites(self):
+        for code in (
+            'a = "%%r %s" % value',
+            'a = "%(name)r %(price).2f" % data',
+            'a = "%r" % value  # keep this comment',
+        ):
+            self.assertCodeEqual(fstringify_code_by_line(code), code)
+
     def test_mod_dict_name(self):
         code = """
         d = {"k": "blah"}

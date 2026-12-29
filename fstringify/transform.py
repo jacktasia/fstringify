@@ -20,6 +20,8 @@ def handle_from_mod_dict_name(node):
     # raise ValueError("blah")
     format_str = node.left.s
     matches = MOD_KEY_PATTERN.findall(format_str)
+    if "%" in MOD_KEY_PATTERN.sub("", format_str):
+        raise ValueError("unsupported mapping format")
     var_keys = []
     for idx, m in enumerate(matches):
         var_key = MOD_KEY_NAME_PATTERN.match(m)
@@ -40,7 +42,7 @@ def handle_from_mod_dict_name(node):
                 value=ast.Subscript(
                     value=node.right, slice=ast.Index(value=ast.Str(s=var_keys.pop()))
                 ),
-                conversion=-1,
+                conversion=ord("r") if block.endswith("r") else -1,
                 format_spec=None,
             )
 
@@ -79,7 +81,9 @@ def handle_from_mod_tuple(node):
     for block in blocks:
         if VAR_KEY_PATTERN.match(block):
             fv = ast.FormattedValue(
-                value=str_vars.pop(), conversion=-1, format_spec=None
+                value=str_vars.pop(),
+                conversion=ord("r") if block == "%r" else -1,
+                format_spec=None,
             )
             result_node.values.append(fv)
         else:
@@ -158,7 +162,7 @@ class FstringifyTransformer(ast.NodeTransformer):
 
         # bail in these edge cases...
         if do_change:
-            no_good = ["}", "{", "\n"]
+            no_good = ["}", "{", "\n", "%%"]
             for ng in no_good:
                 if ng in node.left.s:
                     return node
